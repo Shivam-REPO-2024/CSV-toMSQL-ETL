@@ -208,3 +208,180 @@ The following details will be finalized before dataset creation:
 * Expected rejection reasons.
 
 All intentionally introduced data-quality problems must be documented so that pipeline results can be tested against known expected outcomes.
+
+## 9. Dataset Generation and Expected Results
+
+### 9.1 Dataset Overview
+
+The ShopSphere ETL project uses four CSV datasets representing customers, products, orders, and individual order items.
+
+The datasets contain deliberately introduced data-quality problems to test the ETL pipeline’s extraction, transformation, validation, rejection, and loading capabilities.
+
+All datasets use UTF-8 encoding, comma-separated values, and a mandatory header row.
+
+The fixed reference date for dataset validation is `2026-12-06`.
+
+---
+
+### 9.2 Dataset Record Counts
+
+The following table defines the expected record counts.
+
+| Dataset | Total Records | Expected Valid | Expected Invalid |
+| :--- | :---: | :---: | :---: |
+| `customers.csv` | 20 | 16 | 4 |
+| `products.csv` | 12 | 9 | 3 |
+| `orders.csv` | 25 | 20 | 5 |
+| `order_items.csv` | 40 | 32 | 8 |
+| **Total** | **97** | **77** | **20** |
+
+> *Record counts exclude CSV header rows.*
+
+---
+
+### 9.3 Customers Dataset
+
+* **Filename:** `customers.csv`
+* **Total records:** 20
+* **Expected accepted records:** 16
+* **Expected rejected records:** 4
+
+**Intentionally introduced errors:**
+
+| Record | Error | Expected Rejection Reason |
+| :--- | :--- | :--- |
+| `C017` | Missing `customer_name` | Mandatory field is missing |
+| `C018` | Invalid email format | Invalid email address |
+| `C019` | Registration date is `2027-01-15` | Registration date cannot be in the future |
+| Second `C001` | Duplicate customer ID | Duplicate primary key |
+
+The first occurrence of `C001` is considered the original record and is eligible for validation.
+
+---
+
+### 9.4 Products Dataset
+
+* **Filename:** `products.csv`
+* **Total records:** 12
+* **Expected accepted records:** 9
+* **Expected rejected records:** 3
+
+**Intentionally introduced errors:**
+
+| Record | Error | Expected Rejection Reason |
+| :--- | :--- | :--- |
+| `P010` | Price is `0.00` | Product price must be greater than zero |
+| `P011` | Stock quantity is `-5` | Stock quantity cannot be negative |
+| Second `P001` | Duplicate product ID | Duplicate primary key |
+
+The first occurrence of `P001` is considered the original record.
+
+---
+
+### 9.5 Orders Dataset
+
+* **Filename:** `orders.csv`
+* **Total records:** 25
+* **Expected accepted records:** 20
+* **Expected rejected records:** 5
+
+**Intentionally introduced errors:**
+
+| Record | Error | Expected Rejection Reason |
+| :--- | :--- | :--- |
+| `O021` | References customer `C999` | Foreign key references a nonexistent customer |
+| `O022` | Missing `customer_id` | Mandatory field is missing |
+| `O023` | Unsupported status: `Processing` | Invalid order status |
+| `O024` | Invalid date: `2026-02-30` | Invalid calendar date |
+| Second `O001` | Duplicate order ID | Duplicate primary key |
+
+All valid orders must reference customers accepted during the customer-loading stage.
+
+---
+
+### 9.6 Order Items Dataset
+
+* **Filename:** `order_items.csv`
+* **Total records:** 40
+* **Expected accepted records:** 32
+* **Expected rejected records:** 8
+
+**Intentionally introduced errors:**
+
+| Record | Error | Expected Rejection Reason |
+| :--- | :--- | :--- |
+| `I033` | References rejected order `O021` | Parent order is not accepted |
+| `I034` | References nonexistent product `P999` | Foreign key references a nonexistent product |
+| `I035` | Quantity is `0` | Quantity must be greater than zero |
+| `I036` | Unit price is `0.00` | Unit price must be greater than zero |
+| `I037` | Quantity contains `abc` | Invalid integer value |
+| `I038` | Missing `order_id` | Mandatory field is missing |
+| Second `I001` | Duplicate order item ID | Duplicate primary key |
+| `I040` | Unit price is `99.999` | Monetary value exceeds the permitted decimal precision |
+
+The first occurrence of `I001` is considered the original record.
+
+---
+
+### 9.7 Expected Rejection Summary
+
+| Dataset | Missing Fields | Duplicates | Invalid Data Types / Formats | Business Rule Violations | Foreign Key Violations | Total |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Customers** | 1 | 1 | 1 | 1 | 0 | **4** |
+| **Products** | 0 | 1 | 0 | 2 | 0 | **3** |
+| **Orders** | 1 | 1 | 1 | 1 | 1 | **5** |
+| **Order Items** | 1 | 1 | 2 | 3 | 1 | **8** |
+| **Total** | **3** | **4** | **4** | **7** | **2** | **20** |
+
+---
+
+### 9.8 Referential Integrity Expectations
+
+Datasets must be processed in the following order:
+
+1. **Customers**
+2. **Products**
+3. **Orders**
+4. **Order Items**
+
+**Expected behaviour:**
+
+* Orders referencing rejected or nonexistent customers must be rejected.
+* Order items referencing rejected or nonexistent orders must be rejected.
+* Order items referencing nonexistent or rejected products must be rejected.
+* Valid child records must not be loaded when their required parent records are unavailable.
+
+The order item `I033` is intentionally designed to test dependency validation because it references `O021`, which is rejected in the orders dataset.
+
+---
+
+### 9.9 Expected Pipeline Results
+
+The expected final results are:
+
+| Metric | Expected Count |
+| :--- | :---: |
+| Total source records | 97 |
+| Valid records | 77 |
+| Rejected records | 20 |
+| Successfully loaded records | 77 |
+| Failed valid-record loads | 0 |
+
+These are baseline expectations for the initial dataset and a clean database.
+
+If a valid record fails during database loading, the pipeline must report that failure rather than silently counting it as successfully loaded.
+
+---
+
+### 9.10 Reproducibility
+
+The following rules apply:
+
+* The source CSV files must remain unchanged during ETL execution.
+* The original records must be preserved for rejection reporting.
+* The fixed validation reference date is `2026-12-06`.
+* All intentionally introduced errors must remain documented.
+* Dataset record counts must remain consistent with this specification.
+* The generated datasets must be included in the project repository.
+
+These expectations will be used as the baseline for testing the ETL pipeline.
