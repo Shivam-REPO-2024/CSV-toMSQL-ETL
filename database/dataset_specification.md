@@ -60,7 +60,7 @@ Represents products available in the ShopSphere catalogue.
 #### Validation Rules
 
 1. `product_id` must not be `NULL` or empty.
-2. `product_id` must be unique.
+2. `product_id` must be unique.git
 3. `product_name` must not be `NULL` or empty.
 4. `category` must not be `NULL` or empty.
 5. `price` must be a valid numeric value greater than zero.
@@ -111,7 +111,7 @@ An order can contain multiple products. Therefore, order information and individ
 
 | Column Name | Expected Data Type | Mandatory | Description |
 | :--- | :--- | :--- | :--- |
-| `order_item_id` | `INT` | Yes | Unique order-item identifier |
+| `order_item_id` | `VARCHAR` | Yes | Unique order-item identifier |
 | `order_id` | `VARCHAR` | Yes | Associated order identifier |
 | `product_id` | `VARCHAR` | Yes | Associated product identifier |
 | `quantity` | `INT` | Yes | Number of units ordered |
