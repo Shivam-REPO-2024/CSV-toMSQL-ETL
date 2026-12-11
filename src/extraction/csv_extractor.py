@@ -2,15 +2,12 @@ import logging
 from pathlib import Path 
 import csv 
 
+from src.transformation.customer_transformer import transform_customer
+
+
 logger = logging.getLogger(__name__)
 
-# expected_customer_headers = [
-#     'customer_id',
-#     'customer_name',
-#     'email',
-#     'city',
-#     'registration_date'
-# ]
+
 
 def extract_csv(
         file_name : str,
@@ -52,8 +49,27 @@ def extract_csv(
 
     return data_list
 
-# customer_record_list = extract_csv(
-#     "customers.csv"
-# )
-# print(customer_record_list)
-# print(f"number. of records extracted : {len(customer_record_list)}")
+
+
+
+expected_customer_headers = [
+    'customer_id',
+    'customer_name',
+    'email',
+    'city',
+    'registration_date'
+]
+
+
+
+
+customer_record_list = extract_csv(
+    "customers.csv",
+    expected_headers=expected_customer_headers
+)
+print(customer_record_list)
+print(f"number. of records extracted : {len(customer_record_list)}")
+
+transformed_list = transform_customer(customer_records=customer_record_list)
+print(transformed_list)
+print(type(transformed_list[0]["registration_date"]))
